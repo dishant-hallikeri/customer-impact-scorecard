@@ -1,9 +1,10 @@
-# Production compose — uses pre-built images from GitHub Container Registry
+# Production compose — uses pre-built images from GitLab Container Registry
 # Deploy with: docker compose -f docker-compose.prod.yml up -d
+# Set CI_REGISTRY_IMAGE in .env or export before running
 
 services:
   backend:
-    image: ghcr.io/dishant-hallikeri/customer-impact-scorecard/backend:latest
+    image: ${CI_REGISTRY_IMAGE:-registry.gitlab.com/your-group/customer-impact-scorecard}/backend:latest
     environment:
       - SNOWFLAKE_ACCOUNT=${SNOWFLAKE_ACCOUNT}
       - SNOWFLAKE_USER=${SNOWFLAKE_USER}
@@ -25,7 +26,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: ghcr.io/dishant-hallikeri/customer-impact-scorecard/frontend:latest
+    image: ${CI_REGISTRY_IMAGE:-registry.gitlab.com/your-group/customer-impact-scorecard}/frontend:latest
     depends_on:
       backend:
         condition: service_healthy

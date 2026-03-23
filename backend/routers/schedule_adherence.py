@@ -29,7 +29,7 @@ def get_schedule_adherence(
     df = run_query(SCHEDULE_ADHERENCE_QUERY, {
         "start_date": start_date,
         "end_date": end_date,
-    })
+    }, query_tag="schedule-adherence")
 
     if df.empty:
         return {"data": [], "summary": {}, "booking_metrics": {}}
@@ -84,7 +84,7 @@ def get_schedule_adherence(
         placeholders = ", ".join([f"'{rid}'" for rid in filtered_ids])
         metrics_sql = BOOKING_METRICS_QUERY.replace("{route_ids_placeholder}", placeholders)
         try:
-            mdf = run_query(metrics_sql, {"start_date": start_date, "end_date": end_date})
+            mdf = run_query(metrics_sql, {"start_date": start_date, "end_date": end_date}, query_tag="booking-metrics")
             if not mdf.empty:
                 mdf.columns = [c.lower() for c in mdf.columns]
                 for rid, grp in mdf.groupby("route_id"):
@@ -102,7 +102,7 @@ def get_schedule_adherence(
 
     # Add per-route NPS from survey data
     try:
-        sdf = run_query(SURVEY_QUERY, {"start_date": start_date, "end_date": end_date})
+        sdf = run_query(SURVEY_QUERY, {"start_date": start_date, "end_date": end_date}, query_tag="survey-nps-per-route")
         if not sdf.empty:
             sdf.columns = [c.lower() for c in sdf.columns]
             if filtered_ids:
@@ -159,7 +159,7 @@ def get_slot_adherence(
         "start_date": start_date,
         "end_date": end_date,
         "route_id": route_id,
-    })
+    }, query_tag="slot-adherence")
 
     if df.empty:
         return {"data": [], "slots": [], "dates": []}
@@ -175,7 +175,7 @@ def get_slot_adherence(
     try:
         mdf = run_query(TRIP_BOOKING_METRICS_QUERY, {
             "start_date": start_date, "end_date": end_date, "route_id": route_id,
-        })
+        }, query_tag="trip-booking-metrics")
         if not mdf.empty:
             mdf.columns = [c.lower() for c in mdf.columns]
             metrics_map = {}
@@ -212,7 +212,7 @@ def get_slot_adherence(
 
 @router.get("/trip/{trip_id}/stops")
 def get_stop_detail(trip_id: str):
-    df = run_query(STOP_DETAIL_QUERY, {"trip_id": trip_id})
+    df = run_query(STOP_DETAIL_QUERY, {"trip_id": trip_id}, query_tag="stop-detail")
 
     if df.empty:
         return {"data": []}

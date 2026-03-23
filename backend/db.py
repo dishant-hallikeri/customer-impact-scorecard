@@ -1,8 +1,17 @@
+import json
 import snowflake.connector
 import pandas as pd
 from config import SNOWFLAKE_CONFIG
 
 BLOCKED_KEYWORDS = {"INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "TRUNCATE", "MERGE", "REPLACE", "GRANT", "REVOKE"}
+
+# Thread-local storage for the current authenticated user
+_current_user = {"email": None}
+
+
+def set_query_user(email: str):
+    """Called by routers/middleware to tag who is running the query."""
+    _current_user["email"] = email
 
 
 def get_connection():
@@ -28,11 +37,18 @@ def _validate_readonly(sql: str):
                     raise PermissionError(f"Only SELECT queries are allowed. Blocked: {keyword} inside CTE")
 
 
-def run_query(sql: str, params: dict = None) -> pd.DataFrame:
+def run_query(sql: str, params: dict = None, query_tag: str = None) -> pd.DataFrame:
     _validate_readonly(sql)
     conn = get_connection()
     try:
         cursor = conn.cursor()
+        # Set QUERY_TAG so it appears in Snowflake's QUERY_HISTORY
+        tag = json.dumps({
+            "app": "customer-impact-scorecard",
+            "endpoint": query_tag or "unknown",
+            "user": _current_user.get("email") or "anonymous",
+        })
+        cursor.execute(f"ALTER SESSION SET QUERY_TAG = '{tag}'")
         if params:
             cursor.execute(sql, params)
         else:

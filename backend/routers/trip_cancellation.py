@@ -18,7 +18,7 @@ def get_trip_cancellations(
     cancelled_df = run_query(CANCELLED_TRIPS_QUERY, {
         "start_date": start_date,
         "end_date": end_date,
-    })
+    }, query_tag="cancelled-trips")
 
     if cancelled_df.empty:
         return {"data": [], "summary": {}, "by_route": [], "by_date": []}
@@ -48,7 +48,7 @@ def get_trip_cancellations(
     totals_df = run_query(total_trips_sql, {
         "start_date": start_date,
         "end_date": end_date,
-    })
+    }, query_tag="total-trips")
     totals_df.columns = [c.lower() for c in totals_df.columns]
     totals_map = dict(zip(totals_df["route_id"], totals_df["total_trips"]))
 

@@ -17,7 +17,7 @@ def get_survey(
     df = run_query(SURVEY_QUERY, {
         "start_date": start_date,
         "end_date": end_date,
-    })
+    }, query_tag="survey")
 
     if df.empty:
         return _empty_response()

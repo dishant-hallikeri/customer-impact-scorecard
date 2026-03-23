@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from routers import schedule_adherence, trip_cancellation, survey
 from routers import auth_router
 from auth import get_current_user
+from db import set_query_user
 
 app = FastAPI(title="Customer Impact Scorecard API")
 
@@ -35,7 +36,8 @@ async def auth_middleware(request: Request, call_next):
         return await call_next(request)
 
     try:
-        get_current_user(request)
+        user = get_current_user(request)
+        set_query_user(user.get("email", "unknown"))
     except Exception as e:
         return JSONResponse(status_code=401, content={"detail": str(e)})
 
