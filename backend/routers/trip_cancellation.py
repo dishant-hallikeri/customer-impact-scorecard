@@ -26,7 +26,7 @@ def get_trip_cancellations(
     cancelled_df.columns = [c.lower() for c in cancelled_df.columns]
 
     # Join route names from CSV
-    csv_path = os.path.join(os.path.dirname(__file__), "..", "..", "route_categories.csv")
+    csv_path = os.path.join(os.path.dirname(__file__), "..", "route_categories.csv")
     routes_csv = pd.read_csv(csv_path)[["ROUTE_ID", "ROUTE_NAME", "ROUTE_NUMBER", "LENGTH_CATEGORY"]]
     routes_csv.columns = [c.lower() for c in routes_csv.columns]
     cancelled_df = cancelled_df.merge(routes_csv, on="route_id", how="left")

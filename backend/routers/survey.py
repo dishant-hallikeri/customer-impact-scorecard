@@ -95,7 +95,7 @@ def get_survey(
     # Load route name map for enrichment
     import os as _os
     import pandas as _pd
-    _csv = _os.path.join(_os.path.dirname(__file__), "..", "..", "route_categories.csv")
+    _csv = _os.path.join(_os.path.dirname(__file__), "..", "route_categories.csv")
     _rdf = _pd.read_csv(_csv)[["ROUTE_ID", "ROUTE_NAME"]].dropna()
     _rmap = dict(zip(_rdf["ROUTE_ID"], _rdf["ROUTE_NAME"]))
 

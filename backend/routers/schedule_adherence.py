@@ -11,7 +11,7 @@ import os
 router = APIRouter(prefix="/api/schedule-adherence", tags=["Schedule Adherence"])
 
 # Load route name lookup from CSV once
-_csv_path = os.path.join(os.path.dirname(__file__), "..", "..", "route_categories.csv")
+_csv_path = os.path.join(os.path.dirname(__file__), "..", "route_categories.csv")
 _route_csv = pd.read_csv(_csv_path)[["ROUTE_ID", "ROUTE_NAME"]].dropna()
 _route_name_map = dict(zip(_route_csv["ROUTE_ID"], _route_csv["ROUTE_NAME"]))
 
@@ -143,7 +143,7 @@ def get_schedule_adherence(
 def get_routes():
     """Return distinct routes from the route categories CSV."""
     import os
-    csv_path = os.path.join(os.path.dirname(__file__), "..", "..", "route_categories.csv")
+    csv_path = os.path.join(os.path.dirname(__file__), "..", "route_categories.csv")
     df = pd.read_csv(csv_path)
     routes = df[["ROUTE_ID", "ROUTE_NAME", "ROUTE_NUMBER", "LENGTH_CATEGORY"]].dropna(subset=["ROUTE_ID"]).to_dict(orient="records")
     return {"routes": routes}
