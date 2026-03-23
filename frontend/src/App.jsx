@@ -1,0 +1,198 @@
+import { useState, useEffect } from "react";
+import Filters from "./components/Filters";
+import SummaryCards from "./components/SummaryCards";
+import AdherenceChart from "./components/AdherenceChart";
+import RouteTable from "./components/RouteTable";
+import SlotView from "./components/SlotView";
+import CancellationSection from "./components/CancellationSection";
+import HomeScreen from "./components/HomeScreen";
+import SurveySection from "./components/SurveySection";
+import { fetchScheduleAdherence, fetchTripCancellations, fetchRoutes, fetchSurvey } from "./api/client";
+import chaloBusLogo from "./assets/Chalo Bus Banner.svg";
+import "./App.css";
+
+const today = new Date().toISOString().slice(0, 10);
+const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+
+function loadSavedRoutes() {
+  try {
+    const saved = localStorage.getItem("selectedRouteIds");
+    if (saved) return JSON.parse(saved);
+  } catch {}
+  return null;
+}
+
+const DEFAULT_FILTERS = {
+  startDate: weekAgo,
+  endDate: today,
+  routeIds: loadSavedRoutes() || [],
+  dayType: null,
+  dayOfWeek: null,
+  timeOfDay: null,
+  hour: null,
+};
+
+export default function App() {
+  const [page, setPage] = useState("home"); // "home" | "adherence" | "cancellation"
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [homeSummaries, setHomeSummaries] = useState({ adherence: null, cancellation: null });
+  const [homeLoading, setHomeLoading] = useState(false);
+
+  const [data, setData] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [drillDown, setDrillDown] = useState(null);
+  const [appliedFilters, setAppliedFilters] = useState(null);
+  const [bookingMetrics, setBookingMetrics] = useState({});
+
+  // On first load, if no saved routes, default to Long routes
+  useEffect(() => {
+    if (loadSavedRoutes()) return;
+    fetchRoutes().then((routes) => {
+      const longIds = routes
+        .filter((r) => r.LENGTH_CATEGORY === "Long")
+        .map((r) => r.ROUTE_ID);
+      localStorage.setItem("selectedRouteIds", JSON.stringify(longIds));
+      setFilters((prev) => ({ ...prev, routeIds: longIds }));
+    }).catch(() => {});
+  }, []);
+
+  // Fetch summaries for home screen
+  const loadHomeSummaries = async () => {
+    setHomeLoading(true);
+    const f = { ...filters };
+    try {
+      const [adhRes, canRes, surveyRes] = await Promise.all([
+        fetchScheduleAdherence(f).catch(() => null),
+        fetchTripCancellations(f).catch(() => null),
+        fetchSurvey({ startDate: f.startDate, endDate: f.endDate, routeIds: f.routeIds }).catch(() => null),
+      ]);
+      setHomeSummaries({
+        adherence: adhRes?.summary || null,
+        cancellation: canRes?.summary || null,
+        survey: surveyRes?.nps || null,
+      });
+    } finally {
+      setHomeLoading(false);
+    }
+  };
+
+  // Load home summaries on mount and when filters change via Apply
+  const handleHomeApply = () => {
+    loadHomeSummaries();
+  };
+
+  const handleApply = async () => {
+    setAppliedFilters({ ...filters });
+    setDrillDown(null);
+
+    if (page === "adherence") {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await fetchScheduleAdherence(filters);
+        setData(result.data);
+        setSummary(result.summary);
+        setBookingMetrics(result.booking_metrics || {});
+      } catch (err) {
+        setError(err.response?.data?.detail || err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const handleRouteClick = (routeId, routeName) => {
+    setDrillDown({ routeId, routeName });
+  };
+
+  const navigateTo = (p) => {
+    setPage(p);
+    setDrillDown(null);
+    setData(null);
+    setSummary(null);
+    setError(null);
+    setAppliedFilters(null);
+    setBookingMetrics({});
+  };
+
+  return (
+    <div className="app">
+      <header className="dash-header" onClick={() => navigateTo("home")}>
+        <div className="header-left">
+          <img src={chaloBusLogo} alt="Chalo Bus" className="header-logo" />
+          <div className="header-divider" />
+          <h1>Customer Impact Scorecard</h1>
+        </div>
+      </header>
+
+      {page === "home" && (
+        <>
+          <Filters filters={filters} onChange={setFilters} onApply={handleHomeApply} />
+          {homeLoading && <div className="loading">Loading summaries...</div>}
+          <HomeScreen
+            summaries={homeSummaries}
+            onNavigate={navigateTo}
+          />
+        </>
+      )}
+
+      {page === "adherence" && (
+        <>
+          <div className="page-nav">
+            <button className="back-btn" onClick={() => navigateTo("home")}>Back to Home</button>
+            <h2>On-Time Performance</h2>
+          </div>
+          <Filters filters={filters} onChange={setFilters} onApply={handleApply} />
+          {loading && <div className="loading">Loading...</div>}
+          {error && <div className="error">Error: {error}</div>}
+          {drillDown ? (
+            <>
+              <SlotView
+                routeId={drillDown.routeId}
+                routeName={drillDown.routeName}
+                startDate={filters.startDate}
+                endDate={filters.endDate}
+                onBack={() => setDrillDown(null)}
+              />
+              <SurveySection
+                startDate={filters.startDate}
+                endDate={filters.endDate}
+                routeId={drillDown.routeId}
+              />
+            </>
+          ) : (
+            <>
+              {summary && <SummaryCards summary={summary} />}
+              {data && <AdherenceChart data={data} />}
+              {data && <RouteTable data={data} bookingMetrics={bookingMetrics} onRouteClick={handleRouteClick} />}
+              {data && (
+                <SurveySection
+                  startDate={filters.startDate}
+                  endDate={filters.endDate}
+                  routeIds={filters.routeIds}
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {page === "cancellation" && (
+        <>
+          <div className="page-nav">
+            <button className="back-btn" onClick={() => navigateTo("home")}>Back to Home</button>
+            <h2>Trip Cancellations</h2>
+          </div>
+          <Filters filters={filters} onChange={setFilters} onApply={() => setAppliedFilters({ ...filters })} />
+          {appliedFilters ? (
+            <CancellationSection filters={appliedFilters} />
+          ) : (
+            <div className="loading">Click Apply to load data</div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

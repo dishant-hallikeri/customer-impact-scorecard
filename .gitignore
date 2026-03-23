@@ -1,0 +1,30 @@
+# Secrets
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+frontend/dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Misc
+*.sql
+*.docx
+
+# Keep route_categories.csv (needed for route lookups)
+*.csv
+!route_categories.csv
