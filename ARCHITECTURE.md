@@ -45,7 +45,7 @@
 | Backend | `uvicorn --reload` on :8001 | Gunicorn + Uvicorn workers behind ALB |
 | Secrets | `.env` file on disk | AWS Secrets Manager / HashiCorp Vault |
 | RSA Key | Local PEM file | Vault PKI / Secrets Manager |
-| Auth | None | JWT / SSO (Okta/Google) |
+| Auth | Google OAuth 2.0 + JWT ✅ | JWT / SSO (Okta/Google) |
 | DB Pooling | New connection per request | Connection pool (snowflake pooling / pgbouncer pattern) |
 | Caching | None | Redis (query results, 5-15 min TTL) |
 | Monitoring | None | Prometheus + Grafana / DataDog |
@@ -429,10 +429,13 @@ async def log_requests(request, call_next):
 │  └─ No direct Snowflake access from internet         │
 │                                                      │
 │  Layer 2: AUTH & AUTHZ                               │
-│  ├─ JWT tokens (short-lived, 15 min)                 │
-│  ├─ SSO integration (Okta / Google Workspace)        │
+│  ├─ Google OAuth 2.0 (auth code flow)        ✅ DONE │
+│  ├─ JWT tokens (12h expiry, HS256)           ✅ DONE │
+│  ├─ Domain restriction (@chalo.com only)     ✅ DONE │
+│  ├─ Auth middleware on all /api/* routes     ✅ DONE │
+│  ├─ CORS: explicit origin whitelist          ✅ DONE │
 │  ├─ Role-based access (admin / viewer)               │
-│  └─ CORS: explicit origin whitelist                  │
+│  └─ Token refresh flow                               │
 │                                                      │
 │  Layer 3: APPLICATION                                │
 │  ├─ Read-only SQL validation (db.py)         ✅ DONE │
@@ -447,6 +450,83 @@ async def log_requests(request, call_next):
 │  ├─ Key rotation (90-day cycle)                      │
 │  └─ Audit logging on Snowflake side                  │
 └─────────────────────────────────────────────────────┘
+```
+
+---
+
+## Authentication Architecture (Google OAuth 2.0)
+
+```
+┌──────────────┐     1. Click "Sign in with Google"     ┌──────────────┐
+│   Browser    │ ──────────────────────────────────────→ │   Google     │
+│   (React)    │                                         │   OAuth      │
+│              │ ←─────────────────────────────────────  │   Server     │
+│              │     2. Redirect with ?code=AUTH_CODE     │              │
+└──────┬───────┘                                         └──────────────┘
+       │
+       │  3. POST /api/auth/google
+       │     { code, redirect_uri }
+       ▼
+┌──────────────┐     4. Exchange code for tokens         ┌──────────────┐
+│   FastAPI    │ ──────────────────────────────────────→ │   Google     │
+│   Backend    │                                         │   Token API  │
+│              │ ←─────────────────────────────────────  │              │
+│              │     5. access_token                      └──────────────┘
+│              │
+│              │     6. GET /userinfo (access_token)      ┌──────────────┐
+│              │ ──────────────────────────────────────→ │   Google     │
+│              │ ←─────────────────────────────────────  │   UserInfo   │
+│              │     7. { email, name, picture }          └──────────────┘
+│              │
+│              │     8. Validate @chalo.com domain
+│              │     9. Create JWT (12h expiry)
+│              │
+└──────┬───────┘
+       │
+       │  10. { token: JWT, user: { email, name, picture } }
+       ▼
+┌──────────────┐
+│   Browser    │     11. Store JWT in localStorage
+│   (React)    │     12. Attach "Bearer <JWT>" to all API requests
+│              │     13. 401 → clear token → redirect to login
+└──────────────┘
+```
+
+### Key Files
+```
+backend/
+├── auth.py                    # OAuth exchange, JWT create/verify, user extraction
+├── routers/auth_router.py     # /api/auth/config, /api/auth/google, /api/auth/me
+└── main.py                    # Auth middleware (protects /api/* routes)
+
+frontend/
+├── src/components/LoginPage.jsx  # Google sign-in button + callback handler
+├── src/api/client.js             # Axios interceptor (JWT attach + 401 handler)
+└── src/App.jsx                   # Auth gate (LoginPage vs Dashboard)
+```
+
+### Auth Middleware Flow
+```
+Request → /api/*
+     │
+     ├─ OPTIONS (preflight)?  → SKIP → call_next()
+     ├─ PUBLIC_PATHS?         → SKIP → call_next()
+     │   (/api/health, /api/auth/config, /api/auth/google)
+     ├─ No GOOGLE_CLIENT_ID?  → SKIP → call_next()  (dev mode)
+     │
+     └─ Extract Bearer token
+        ├─ Valid JWT?   → call_next()
+        └─ Invalid?    → 401 Unauthorized
+```
+
+### Environment Variables
+```
+GOOGLE_CLIENT_ID=<from Google Cloud Console>
+GOOGLE_CLIENT_SECRET=<from Google Cloud Console>
+JWT_SECRET=<random secret for signing tokens>
+JWT_EXPIRY_HOURS=12
+ALLOWED_EMAIL_DOMAINS=chalo.com
+CORS_ORIGINS=http://localhost:5174
 ```
 
 ---

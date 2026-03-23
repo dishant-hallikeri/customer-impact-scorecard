@@ -7,9 +7,12 @@ import SlotView from "./components/SlotView";
 import CancellationSection from "./components/CancellationSection";
 import HomeScreen from "./components/HomeScreen";
 import SurveySection from "./components/SurveySection";
+import LoginPage from "./components/LoginPage";
 import { fetchScheduleAdherence, fetchTripCancellations, fetchRoutes, fetchSurvey } from "./api/client";
 import chaloBusLogo from "./assets/Chalo Bus Banner.svg";
 import "./App.css";
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 const today = new Date().toISOString().slice(0, 10);
 const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
@@ -33,6 +36,29 @@ const DEFAULT_FILTERS = {
 };
 
 export default function App() {
+  // Auth state
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem("auth_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch { return null; }
+  });
+
+  const handleLogout = () => {
+    localStorage.removeItem("auth_token");
+    localStorage.removeItem("auth_user");
+    setUser(null);
+  };
+
+  // If Google OAuth is configured and user not logged in, show login
+  if (GOOGLE_CLIENT_ID && !user) {
+    return <LoginPage googleClientId={GOOGLE_CLIENT_ID} onLogin={setUser} />;
+  }
+
+  return <Dashboard user={user} onLogout={handleLogout} />;
+}
+
+function Dashboard({ user, onLogout }) {
   const [page, setPage] = useState("home"); // "home" | "adherence" | "cancellation"
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [homeSummaries, setHomeSummaries] = useState({ adherence: null, cancellation: null });
@@ -119,12 +145,19 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="dash-header" onClick={() => navigateTo("home")}>
-        <div className="header-left">
+      <header className="dash-header">
+        <div className="header-left" onClick={() => navigateTo("home")} style={{ cursor: "pointer" }}>
           <img src={chaloBusLogo} alt="Chalo Bus" className="header-logo" />
           <div className="header-divider" />
           <h1>Customer Impact Scorecard</h1>
         </div>
+        {user && (
+          <div className="header-user">
+            {user.picture && <img src={user.picture} alt="" className="header-avatar" referrerPolicy="no-referrer" />}
+            <span className="header-user-name">{user.name || user.email}</span>
+            <button className="logout-btn" onClick={onLogout}>Logout</button>
+          </div>
+        )}
       </header>
 
       {page === "home" && (
