@@ -56,11 +56,15 @@ export async function fetchStopDetail(tripId) {
   return res.data;
 }
 
-export async function fetchSurvey({ startDate, endDate, routeIds, routeId, tripId }) {
+export async function fetchSurvey({ startDate, endDate, routeIds, routeId, tripId, dayType, dayOfWeek, timeOfDay, hour }) {
   const params = { start_date: startDate, end_date: endDate };
   if (tripId) params.trip_id = tripId;
   else if (routeId) params.route_id = routeId;
   else if (routeIds && routeIds.length > 0) params.route_ids = routeIds.join(",");
+  if (dayType) params.day_type = dayType;
+  if (dayOfWeek) params.day_of_week = dayOfWeek;
+  if (timeOfDay) params.time_of_day = timeOfDay;
+  if (hour !== null && hour !== undefined && hour !== "") params.hour = hour;
   const res = await API.get("/survey", { params });
   return res.data;
 }
@@ -73,5 +77,56 @@ export async function fetchTripCancellations(filters) {
   if (filters.routeIds && filters.routeIds.length > 0)
     params.route_ids = filters.routeIds.join(",");
   const res = await API.get("/trip-cancellation", { params });
+  return res.data;
+}
+
+// ── Pass Analytics: Expired Passes ──
+
+export async function fetchExpiredSummary({ startDate, endDate }) {
+  const res = await API.get("/pass-analytics/expired/summary", {
+    params: { start_date: startDate, end_date: endDate },
+  });
+  return res.data;
+}
+
+export async function fetchExpiredUsers({ startDate, endDate, passType, lifecycle, transitionType, limit = 200, offset = 0 }) {
+  const params = { start_date: startDate, end_date: endDate, limit, offset };
+  if (passType) params.pass_type = passType;
+  if (lifecycle) params.lifecycle = lifecycle;
+  if (transitionType) params.transition_type = transitionType;
+  const res = await API.get("/pass-analytics/expired/users", { params });
+  return res.data;
+}
+
+export async function fetchExpiredTransitionDrilldown({ startDate, endDate, fromType, transition, toType }) {
+  const params = { start_date: startDate, end_date: endDate, from_type: fromType, transition };
+  if (toType) params.to_type = toType;
+  const res = await API.get("/pass-analytics/expired/transition-drilldown", { params });
+  return res.data;
+}
+
+// ── Pass Analytics: Purchased Passes ──
+
+export async function fetchPurchasedSummary({ startDate, endDate }) {
+  const res = await API.get("/pass-analytics/purchased/summary", {
+    params: { start_date: startDate, end_date: endDate },
+  });
+  return res.data;
+}
+
+export async function fetchPurchasedUsers({ startDate, endDate, passType, lifecycle, limit = 200, offset = 0 }) {
+  const params = { start_date: startDate, end_date: endDate, limit, offset };
+  if (passType) params.pass_type = passType;
+  if (lifecycle) params.lifecycle = lifecycle;
+  const res = await API.get("/pass-analytics/purchased/users", { params });
+  return res.data;
+}
+
+// ── Pass Analytics: Potential Purchases ──
+
+export async function fetchPotentialPurchases({ expiredStartDate, expiredEndDate }) {
+  const res = await API.get("/pass-analytics/potential", {
+    params: { expired_start_date: expiredStartDate, expired_end_date: expiredEndDate },
+  });
   return res.data;
 }

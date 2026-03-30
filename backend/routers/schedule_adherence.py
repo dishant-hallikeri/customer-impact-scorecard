@@ -37,10 +37,10 @@ def get_schedule_adherence(
     # Normalize column names to lowercase
     df.columns = [c.lower() for c in df.columns]
 
-    # Fill in missing route names from CSV
+    # Prefer route names from CSV over Snowflake (CSV names are curated)
     df["route_name"] = df.apply(
-        lambda r: r["route_name"] if pd.notna(r["route_name"]) and str(r["route_name"]).strip()
-        else _route_name_map.get(r["route_id"], r["route_id"]),
+        lambda r: _route_name_map.get(r["route_id"],
+            r["route_name"] if pd.notna(r["route_name"]) and str(r["route_name"]).strip() else r["route_id"]),
         axis=1,
     )
 

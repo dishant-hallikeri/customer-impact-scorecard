@@ -66,6 +66,8 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
           totalUserRescheduled: 0,
           totalSsk: 0,
           totalAsk: 0,
+          totalValidated: 0,
+          totalAttempted: 0,
         };
       }
       const s = bySlot[row.slot];
@@ -84,6 +86,8 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
       s.totalUserRescheduled += row.user_rescheduled || 0;
       s.totalSsk += row.ssk || 0;
       s.totalAsk += row.ask || 0;
+      s.totalValidated += row.validated_bookings || 0;
+      s.totalAttempted += row.attempted_bookings || 0;
     });
 
     return Object.values(bySlot).map((s) => {
@@ -91,6 +95,8 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
         ? (s.totalOnTimeStops / s.totalStopsExclGps * 100).toFixed(1) : null;
       const delayedPct = s.totalStops > 0
         ? (s.totalDelayedStops / s.totalStops * 100).toFixed(1) : null;
+      const beforeTimePct = s.totalStops > 0
+        ? (s.totalBeforeTimeStops / s.totalStops * 100).toFixed(1) : null;
       const avgDelay = weightedAvg(s.rows, "avg_delay_min", "bookings");
       const schedTT = weightedAvg(s.rows, "scheduled_tt_min", "bookings");
       const actualTT = weightedAvg(s.rows, "actual_tt_min", "bookings");
@@ -105,6 +111,7 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
         numTrips: s.tripIds.size,
         onTimePct,
         delayedPct,
+        beforeTimePct,
         avgDelay: avgDelay != null ? avgDelay.toFixed(1) : null,
         schedTT: schedTT != null ? schedTT.toFixed(0) : null,
         actualTT: actualTT != null ? actualTT.toFixed(0) : null,
@@ -158,8 +165,9 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
             <tr>
               <th>Slot</th>
               <th>Trips</th>
-              <th>Bookings</th>
+              <th>Bookings / Attempted / Validated</th>
               <th>On Time %</th>
+              <th>Before Time %</th>
               <th>Delayed %</th>
               <th>Avg Delay (min)</th>
               <th>Sched. TT</th>
@@ -184,12 +192,15 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
                     {s.slot}
                   </td>
                   <td>{s.numTrips}</td>
-                  <td>{s.totalBookings.toLocaleString()}</td>
+                  <td>{s.totalBookings.toLocaleString()} / {s.totalAttempted || 0} / {s.totalValidated || 0}</td>
                   <td style={{ backgroundColor: cellColor(Number(s.onTimePct)) }}>
                     {s.onTimePct != null ? `${s.onTimePct}%` : "—"}
                   </td>
+                  <td className={Number(s.beforeTimePct) > 5 ? "cell-bad" : ""}>
+                    {s.beforeTimePct != null ? <>{s.beforeTimePct}% <span className="pax-count">({Math.round(s.beforeTimePct * s.totalBookings / 100)})</span></> : "—"}
+                  </td>
                   <td className={Number(s.delayedPct) > 10 ? "cell-bad" : ""}>
-                    {s.delayedPct != null ? `${s.delayedPct}%` : "—"}
+                    {s.delayedPct != null ? <>{s.delayedPct}% <span className="pax-count">({Math.round(s.delayedPct * s.totalBookings / 100)})</span></> : "—"}
                   </td>
                   <td className={Number(s.avgDelay) > 10 ? "cell-bad" : Number(s.avgDelay) > 5 ? "cell-warn" : ""}>
                     {s.avgDelay != null ? `${s.avgDelay}` : "—"}
@@ -207,22 +218,23 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
                 {/* Expanded date-wise rows */}
                 {expandedSlot === s.slot && (
                   <tr key={`${s.slot}-dates`}>
-                    <td colSpan={12} style={{ padding: 0 }}>
+                    <td colSpan={13} style={{ padding: 0 }}>
                       <div className="slot-date-expand">
                         <table className="slot-date-table">
                           <thead>
                             <tr>
                               <th>Date</th>
                               <th>Trip ID</th>
-                              <th>Bookings</th>
+                              <th>Bookings / Attempted / Validated</th>
                               <th>On Time %</th>
+                              <th>Before Time %</th>
                               <th>Delayed %</th>
                               <th>Avg Delay</th>
                               <th>Sched. TT</th>
                               <th>Actual TT</th>
                               <th>Excess TT</th>
                               <th>SSK %</th>
-                              <th>Cancelled</th>
+                                              <th>Cancelled</th>
                               <th>Rescheduled</th>
                             </tr>
                           </thead>
@@ -234,6 +246,8 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
                                 ? (row.on_time_stops / row.total_stops_excl_gps * 100).toFixed(1) : null;
                               const dlPct = row.total_stops > 0
                                 ? (row.delayed_stops / row.total_stops * 100).toFixed(1) : null;
+                              const btPct = row.total_stops > 0
+                                ? (row.before_time_stops / row.total_stops * 100).toFixed(1) : null;
                               return (
                                 <tr
                                   key={date}
@@ -243,12 +257,15 @@ export default function SlotView({ routeId, routeName, startDate, endDate, onBac
                                 >
                                   <td>{date}</td>
                                   <td className="trip-id-cell">{row.trip_id}</td>
-                                  <td>{(row.bookings || 0).toLocaleString()}</td>
+                                  <td>{(row.bookings || 0).toLocaleString()} / {row.attempted_bookings || 0} / {row.validated_bookings || 0}</td>
                                   <td style={{ backgroundColor: cellColor(Number(otPct)) }}>
                                     {otPct != null ? `${otPct}%` : "—"}
                                   </td>
+                                  <td className={Number(btPct) > 5 ? "cell-bad" : ""}>
+                                    {btPct != null ? <>{btPct}% <span className="pax-count">({Math.round(btPct * (row.bookings || 0) / 100)})</span></> : "—"}
+                                  </td>
                                   <td className={Number(dlPct) > 10 ? "cell-bad" : ""}>
-                                    {dlPct != null ? `${dlPct}%` : "—"}
+                                    {dlPct != null ? <>{dlPct}% <span className="pax-count">({Math.round(dlPct * (row.bookings || 0) / 100)})</span></> : "—"}
                                   </td>
                                   <td>{row.avg_delay_min != null ? `${row.avg_delay_min}` : "—"}</td>
                                   <td>{row.scheduled_tt_min != null ? `${row.scheduled_tt_min} min` : "—"}</td>

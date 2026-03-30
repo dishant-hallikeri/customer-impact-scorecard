@@ -48,13 +48,16 @@ riderships AS (
         rt.trip_id,
         rt.route_id,
         rt.from_stop_id,
-        SUM(CASE WHEN rt.status = 'SUCCESS' THEN rt.passenger_count END) AS bookings
+        SUM(CASE WHEN rt.status = 'SUCCESS' THEN rt.passenger_count END) AS bookings,
+        COUNT(DISTINCT CASE WHEN rtp.status = 'valid' THEN rtp.booking_id END) AS validated_bookings,
+        COUNT(DISTINCT rtp.booking_id) AS attempted_bookings
     FROM mticketing.public.reserved_ticket AS rt
     JOIN tms.public.trips ON rt.trip_id = trips.trip_id
+    LEFT JOIN mticketing.public.RESERVED_TICKET_PUNCH rtp ON rtp.booking_id = rt.booking_id
     WHERE DATE(DATEADD(MS, trip_start_time, '1970-01-01') + INTERVAL '330MIN')
         BETWEEN %(start_date)s AND %(end_date)s
-    AND rt.status IN ('SUCCESS')
-    AND trips.trip_status IN ('COMPLETED')
+    AND rt.status = 'SUCCESS'
+    AND trips.trip_status = 'COMPLETED'
     AND rt.route_id = %(route_id)s
     GROUP BY 1,2,3,4
 ),
@@ -89,7 +92,9 @@ detail AS (
         CASE WHEN status = 'On Time' THEN 1
              WHEN status IN ('Delayed', 'Before Time') THEN 0
         END AS adherence_without_gps,
-        bookings
+        bookings,
+        validated_bookings,
+        attempted_bookings
     FROM base
     LEFT JOIN riderships ON base.trip_id = riderships.trip_id
                          AND base.pickup_stop_id = riderships.from_stop_id
@@ -151,7 +156,9 @@ SELECT
     ROUND(AVG(CASE WHEN d.delay_diff > 0 AND d.bookings >= 1 THEN d.delay_diff END) / 60.0, 1) AS avg_delay_min,
     tt.scheduled_tt_min,
     tt.actual_tt_min,
-    ROUND(tt.actual_tt_min - tt.scheduled_tt_min, 1) AS excess_tt_min
+    ROUND(tt.actual_tt_min - tt.scheduled_tt_min, 1) AS excess_tt_min,
+    SUM(d.validated_bookings) AS validated_bookings,
+    SUM(d.attempted_bookings) AS attempted_bookings
 FROM detail d
 LEFT JOIN trip_travel tt ON d.trip_id = tt.trip_id
 WHERE d.bookings >= 1
@@ -197,6 +204,25 @@ WITH base AS (
         GROUP BY 1
     ) b ON stop_arrival_report_oct.trip_id = b.trip_id
     WHERE stop_arrival_report_oct.trip_id = %(trip_id)s
+),
+
+stop_distances AS (
+    SELECT ROUTE_ID, STOP_ID, CUMULATIVE_STOP_DISTANCE
+    FROM (
+        SELECT ROUTE_ID, STOP_ID, CUMULATIVE_STOP_DISTANCE,
+            ROW_NUMBER() OVER (PARTITION BY ROUTE_ID, STOP_ID ORDER BY audited_at DESC) AS rn
+        FROM analytics.PUBLIC.routes_stop_details_audit
+        WHERE ROUTE_ID = (SELECT DISTINCT route_id FROM base)
+    ) sub
+    WHERE rn = 1
+),
+
+origin_distance AS (
+    SELECT sd.CUMULATIVE_STOP_DISTANCE AS origin_dist
+    FROM base b
+    JOIN stop_distances sd ON b.route_id = sd.ROUTE_ID AND b.pickup_stop_id = sd.STOP_ID
+    WHERE b.pickup_stop_seq_number = b.min_stop
+    LIMIT 1
 )
 
 SELECT
@@ -211,6 +237,7 @@ SELECT
     CASE WHEN b.pickup_stop_seq_number = b.min_stop THEN 0
          ELSE ROUND(datediff(seconds, b.trip_actual_start_datetime, b.pickup_stop_arrival_time) / 60.0, 1)
     END AS travel_time_min,
+    ROUND((COALESCE(sd.CUMULATIVE_STOP_DISTANCE, 0) - COALESCE(od.origin_dist, 0)) / 1000.0, 1) AS km_from_origin,
     CASE WHEN b.pickup_stop_schedule_time IS NOT NULL AND b.pickup_stop_arrival_time IS NOT NULL
          THEN CASE WHEN b.pickup_stop_schedule_time <= b.pickup_stop_arrival_time
                         AND datediff(second, b.pickup_stop_schedule_time, b.pickup_stop_arrival_time) <= 600
@@ -229,13 +256,21 @@ SELECT
     END AS status,
     b.vehicle_no,
     board.boarding AS boarding,
-    deboard.deboarding AS deboarding
+    deboard.deboarding AS deboarding,
+    board.validated_bookings,
+    board.attempted_bookings
 FROM base b
+LEFT JOIN stop_distances sd ON b.route_id = sd.ROUTE_ID AND b.pickup_stop_id = sd.STOP_ID
+CROSS JOIN origin_distance od
 LEFT JOIN (
-    SELECT from_stop_id, SUM(passenger_count) AS boarding
-    FROM mticketing.public.reserved_ticket
-    WHERE trip_id = %(trip_id)s AND status = 'SUCCESS'
-    GROUP BY from_stop_id
+    SELECT rt.from_stop_id,
+        SUM(rt.passenger_count) AS boarding,
+        COUNT(DISTINCT CASE WHEN rtp.status = 'valid' THEN rtp.booking_id END) AS validated_bookings,
+        COUNT(DISTINCT rtp.booking_id) AS attempted_bookings
+    FROM mticketing.public.reserved_ticket rt
+    LEFT JOIN mticketing.public.RESERVED_TICKET_PUNCH rtp ON rtp.booking_id = rt.booking_id
+    WHERE rt.trip_id = %(trip_id)s AND rt.status = 'SUCCESS'
+    GROUP BY rt.from_stop_id
 ) board ON b.pickup_stop_id = board.from_stop_id
 LEFT JOIN (
     SELECT to_stop_id, SUM(passenger_count) AS deboarding

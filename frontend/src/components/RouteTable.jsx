@@ -46,6 +46,8 @@ export default function RouteTable({ data, bookingMetrics, onRouteClick }) {
       const actualTT = weightedAvg(r.rows, "avg_travel_time_min");
       const ttDiff = schedTT != null && actualTT != null ? actualTT - schedTT : null;
       const m = bookingMetrics?.[r.route_id] || {};
+      const totalValidated = r.rows.reduce((sum, row) => sum + (row.validated_bookings || 0), 0);
+      const totalAttempted = r.rows.reduce((sum, row) => sum + (row.attempted_bookings || 0), 0);
       return {
         ...r,
         on_time_avg: onTime != null ? Number((onTime * 100).toFixed(1)) : null,
@@ -61,6 +63,8 @@ export default function RouteTable({ data, bookingMetrics, onRouteClick }) {
         nps: m.nps ?? null,
         avg_rating: m.avg_rating ?? null,
         total_ratings: m.total_ratings ?? 0,
+        totalValidated,
+        totalAttempted,
       };
     });
   }, [data, bookingMetrics]);
@@ -104,7 +108,7 @@ export default function RouteTable({ data, bookingMetrics, onRouteClick }) {
         <thead>
           <tr>
             <th className="sortable-th" onClick={() => handleSort("route_name")}>Route{sortIcon("route_name")}</th>
-            <th className="sortable-th" onClick={() => handleSort("totalBookings")}>Bookings{sortIcon("totalBookings")}</th>
+            <th className="sortable-th" onClick={() => handleSort("totalBookings")}>Bookings / Attempted / Validated{sortIcon("totalBookings")}</th>
             <th className="sortable-th" onClick={() => handleSort("on_time_avg")}>On Time %{sortIcon("on_time_avg")}</th>
             <th className="sortable-th" onClick={() => handleSort("delayed_avg")}>Delayed %{sortIcon("delayed_avg")}</th>
             <th className="sortable-th" onClick={() => handleSort("before_time_avg")}>Before Time %{sortIcon("before_time_avg")}</th>
@@ -127,14 +131,16 @@ export default function RouteTable({ data, bookingMetrics, onRouteClick }) {
               onClick={() => onRouteClick(r.route_id, r.route_name)}
             >
               <td className="route-name-link" title={r.route_id}>{r.route_name}</td>
-              <td>{r.totalBookings.toLocaleString()}</td>
+              <td>{r.totalBookings.toLocaleString()} / {r.totalAttempted || 0} / {r.totalValidated || 0}</td>
               <td className={r.on_time_avg >= 90 ? "cell-good" : "cell-bad"}>
                 {r.on_time_avg != null ? `${r.on_time_avg}%` : "—"}
               </td>
               <td className={r.delayed_avg <= 10 ? "cell-good" : "cell-bad"}>
-                {r.delayed_avg != null ? `${r.delayed_avg}%` : "—"}
+                {r.delayed_avg != null ? <>{r.delayed_avg}% <span className="pax-count">({Math.round(r.delayed_avg * r.totalBookings / 100)})</span></> : "—"}
               </td>
-              <td>{r.before_time_avg != null ? `${r.before_time_avg}%` : "—"}</td>
+              <td className={r.before_time_avg > 5 ? "cell-bad" : ""}>
+                {r.before_time_avg != null ? <>{r.before_time_avg}% <span className="pax-count">({Math.round(r.before_time_avg * r.totalBookings / 100)})</span></> : "—"}
+              </td>
               <td>{r.gps_missing_avg != null ? `${r.gps_missing_avg}%` : "—"}</td>
               <td>{r.schedTT ? `${r.schedTT} min` : "—"}</td>
               <td>{r.actualTT ? `${r.actualTT} min` : "—"}</td>

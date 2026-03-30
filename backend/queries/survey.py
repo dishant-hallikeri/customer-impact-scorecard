@@ -15,9 +15,22 @@ survey_base AS (
     WHERE trip_id IS NOT NULL
 ),
 filtered_surveys AS (
-    SELECT sb.*
+    SELECT
+        sb.*,
+        DATE(DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN') AS trip_date,
+        TO_CHAR(DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN', 'HH24:MI') AS trip_slot,
+        TO_CHAR(DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN', 'Dy') AS day_of_week,
+        CASE WHEN TO_CHAR(DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN', 'Dy') IN ('Sat', 'Sun') THEN 'Weekend' ELSE 'Weekday' END AS day_type,
+        EXTRACT(HOUR FROM DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN') AS hour,
+        CASE WHEN EXTRACT(HOUR FROM DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN') < 12 THEN 'Morning'
+             WHEN EXTRACT(HOUR FROM DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN') < 17 THEN 'Afternoon'
+             ELSE 'Evening'
+        END AS time_of_day,
+        wi.VEHICLE_NO AS vehicle_no,
+        wi.DRIVER_NAME AS driver_name
     FROM survey_base sb
     JOIN tms.public.trips t ON sb.trip_id = t.trip_id
+    LEFT JOIN tms.public.WAYBILL_INFO wi ON wi.TRIP_ID = sb.trip_id
     WHERE DATE(DATEADD(MS, t.trip_scheduled_start, '1970-01-01') + INTERVAL '330MIN')
         BETWEEN %(start_date)s AND %(end_date)s
 ),
@@ -27,7 +40,15 @@ flattened AS (
         fs.route_id,
         fs.trip_id,
         q.value:QuestionID::string AS question_id,
-        a.value::string AS answer_id
+        a.value::string AS answer_id,
+        fs.trip_date,
+        fs.trip_slot,
+        fs.day_of_week,
+        fs.day_type,
+        fs.hour,
+        fs.time_of_day,
+        fs.vehicle_no,
+        fs.driver_name
     FROM filtered_surveys fs,
         LATERAL FLATTEN(input => fs.answers_json) q,
         LATERAL FLATTEN(input => q.value:Answers) a
@@ -122,12 +143,42 @@ SELECT
     f.trip_id,
     qm.question_key,
     COALESCE(om.answer_text, f.answer_id) AS answer_value,
-    rt.user_id
+    rt.user_id,
+    f.trip_date,
+    f.trip_slot,
+    f.day_of_week,
+    f.day_type,
+    f.hour,
+    f.time_of_day,
+    f.vehicle_no,
+    f.driver_name,
+    fs.STOP_NAME AS from_stop_name,
+    ts.STOP_NAME AS to_stop_name
 FROM flattened f
 JOIN question_map qm ON f.question_id = qm.question_id
 LEFT JOIN option_map om ON f.answer_id = om.answer_id
 LEFT JOIN (
-    SELECT DISTINCT booking_id, user_id
-    FROM mticketing.public.reserved_ticket
+    SELECT DISTINCT
+        rt.booking_id,
+        rt.user_id,
+        rt.from_stop_id,
+        rt.to_stop_id
+    FROM mticketing.public.reserved_ticket rt
 ) rt ON f.booking_id = rt.booking_id
+LEFT JOIN (
+    SELECT STOP_ID, STOP_NAME, ROUTE_ID
+    FROM (
+        SELECT STOP_ID, STOP_NAME, ROUTE_ID,
+            ROW_NUMBER() OVER (PARTITION BY ROUTE_ID, STOP_ID ORDER BY audited_at DESC) AS rn
+        FROM analytics.public.routes_stop_details_audit
+    ) sub WHERE rn = 1
+) fs ON fs.ROUTE_ID = f.route_id AND fs.STOP_ID = rt.from_stop_id
+LEFT JOIN (
+    SELECT STOP_ID, STOP_NAME, ROUTE_ID
+    FROM (
+        SELECT STOP_ID, STOP_NAME, ROUTE_ID,
+            ROW_NUMBER() OVER (PARTITION BY ROUTE_ID, STOP_ID ORDER BY audited_at DESC) AS rn
+        FROM analytics.public.routes_stop_details_audit
+    ) sub WHERE rn = 1
+) ts ON ts.ROUTE_ID = f.route_id AND ts.STOP_ID = rt.to_stop_id
 """

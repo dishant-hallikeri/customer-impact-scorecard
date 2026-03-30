@@ -8,6 +8,7 @@ import CancellationSection from "./components/CancellationSection";
 import HomeScreen from "./components/HomeScreen";
 import SurveySection from "./components/SurveySection";
 import LoginPage from "./components/LoginPage";
+import Sidebar from "./components/Sidebar";
 import { fetchScheduleAdherence, fetchTripCancellations, fetchRoutes, fetchSurvey } from "./api/client";
 import chaloBusLogo from "./assets/Chalo Bus Banner.svg";
 import "./App.css";
@@ -59,6 +60,7 @@ export default function App() {
 }
 
 function Dashboard({ user, onLogout }) {
+  const [section, setSection] = useState("impact"); // "impact" | "pass"
   const [page, setPage] = useState("home"); // "home" | "adherence" | "cancellation"
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [homeSummaries, setHomeSummaries] = useState({ adherence: null, cancellation: null });
@@ -92,7 +94,7 @@ function Dashboard({ user, onLogout }) {
       const [adhRes, canRes, surveyRes] = await Promise.all([
         fetchScheduleAdherence(f).catch(() => null),
         fetchTripCancellations(f).catch(() => null),
-        fetchSurvey({ startDate: f.startDate, endDate: f.endDate, routeIds: f.routeIds }).catch(() => null),
+        fetchSurvey({ startDate: f.startDate, endDate: f.endDate, routeIds: f.routeIds, dayType: f.dayType, dayOfWeek: f.dayOfWeek, timeOfDay: f.timeOfDay, hour: f.hour }).catch(() => null),
       ]);
       setHomeSummaries({
         adherence: adhRes?.summary || null,
@@ -143,10 +145,15 @@ function Dashboard({ user, onLogout }) {
     setBookingMetrics({});
   };
 
+  const handleSectionChange = (s) => {
+    setSection(s);
+    if (s === "impact") navigateTo("home");
+  };
+
   return (
     <div className="app">
       <header className="dash-header">
-        <div className="header-left" onClick={() => navigateTo("home")} style={{ cursor: "pointer" }}>
+        <div className="header-left" onClick={() => { setSection("impact"); navigateTo("home"); }} style={{ cursor: "pointer" }}>
           <img src={chaloBusLogo} alt="Chalo Bus" className="header-logo" />
           <div className="header-divider" />
           <h1>Customer Impact Scorecard</h1>
@@ -160,72 +167,91 @@ function Dashboard({ user, onLogout }) {
         )}
       </header>
 
-      {page === "home" && (
-        <>
-          <Filters filters={filters} onChange={setFilters} onApply={handleHomeApply} />
-          {homeLoading && <div className="loading">Loading summaries...</div>}
-          <HomeScreen
-            summaries={homeSummaries}
-            onNavigate={navigateTo}
-          />
-        </>
-      )}
+      <div className="app-body">
+        <Sidebar activeSection={section} onNavigate={handleSectionChange} />
 
-      {page === "adherence" && (
-        <>
-          <div className="page-nav">
-            <button className="back-btn" onClick={() => navigateTo("home")}>Back to Home</button>
-            <h2>On-Time Performance</h2>
-          </div>
-          <Filters filters={filters} onChange={setFilters} onApply={handleApply} />
-          {loading && <div className="loading">Loading...</div>}
-          {error && <div className="error">Error: {error}</div>}
-          {drillDown ? (
+        <main className="app-content">
+          {section === "impact" && (
             <>
-              <SlotView
-                routeId={drillDown.routeId}
-                routeName={drillDown.routeName}
-                startDate={filters.startDate}
-                endDate={filters.endDate}
-                onBack={() => setDrillDown(null)}
-              />
-              <SurveySection
-                startDate={filters.startDate}
-                endDate={filters.endDate}
-                routeId={drillDown.routeId}
-              />
-            </>
-          ) : (
-            <>
-              {summary && <SummaryCards summary={summary} />}
-              {data && <AdherenceChart data={data} />}
-              {data && <RouteTable data={data} bookingMetrics={bookingMetrics} onRouteClick={handleRouteClick} />}
-              {data && (
-                <SurveySection
-                  startDate={filters.startDate}
-                  endDate={filters.endDate}
-                  routeIds={filters.routeIds}
-                />
+              {page === "home" && (
+                <>
+                  <Filters filters={filters} onChange={setFilters} onApply={handleHomeApply} />
+                  {homeLoading && <div className="loading">Loading summaries...</div>}
+                  <HomeScreen
+                    summaries={homeSummaries}
+                    onNavigate={navigateTo}
+                  />
+                </>
+              )}
+
+              {page === "adherence" && (
+                <>
+                  <div className="page-nav">
+                    <button className="back-btn" onClick={() => navigateTo("home")}>Back to Home</button>
+                    <h2>On-Time Performance</h2>
+                  </div>
+                  <Filters filters={filters} onChange={setFilters} onApply={handleApply} />
+                  {loading && <div className="loading">Loading...</div>}
+                  {error && <div className="error">Error: {error}</div>}
+                  {drillDown ? (
+                    <>
+                      <SlotView
+                        routeId={drillDown.routeId}
+                        routeName={drillDown.routeName}
+                        startDate={filters.startDate}
+                        endDate={filters.endDate}
+                        onBack={() => setDrillDown(null)}
+                      />
+                      <SurveySection
+                        startDate={filters.startDate}
+                        endDate={filters.endDate}
+                        routeId={drillDown.routeId}
+                        dayType={filters.dayType}
+                        dayOfWeek={filters.dayOfWeek}
+                        timeOfDay={filters.timeOfDay}
+                        hour={filters.hour}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      {summary && <SummaryCards summary={summary} />}
+                      {data && <AdherenceChart data={data} />}
+                      {data && <RouteTable data={data} bookingMetrics={bookingMetrics} onRouteClick={handleRouteClick} />}
+                      {data && (
+                        <SurveySection
+                          startDate={filters.startDate}
+                          endDate={filters.endDate}
+                          routeIds={filters.routeIds}
+                          dayType={filters.dayType}
+                          dayOfWeek={filters.dayOfWeek}
+                          timeOfDay={filters.timeOfDay}
+                          hour={filters.hour}
+                        />
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+
+              {page === "cancellation" && (
+                <>
+                  <div className="page-nav">
+                    <button className="back-btn" onClick={() => navigateTo("home")}>Back to Home</button>
+                    <h2>Trip Cancellations</h2>
+                  </div>
+                  <Filters filters={filters} onChange={setFilters} onApply={() => setAppliedFilters({ ...filters })} />
+                  {appliedFilters ? (
+                    <CancellationSection filters={appliedFilters} />
+                  ) : (
+                    <div className="loading">Click Apply to load data</div>
+                  )}
+                </>
               )}
             </>
           )}
-        </>
-      )}
 
-      {page === "cancellation" && (
-        <>
-          <div className="page-nav">
-            <button className="back-btn" onClick={() => navigateTo("home")}>Back to Home</button>
-            <h2>Trip Cancellations</h2>
-          </div>
-          <Filters filters={filters} onChange={setFilters} onApply={() => setAppliedFilters({ ...filters })} />
-          {appliedFilters ? (
-            <CancellationSection filters={appliedFilters} />
-          ) : (
-            <div className="loading">Click Apply to load data</div>
-          )}
-        </>
-      )}
+        </main>
+      </div>
     </div>
   );
 }

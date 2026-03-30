@@ -13,6 +13,10 @@ def get_survey(
     route_ids: Optional[str] = Query(None, description="Comma-separated route IDs"),
     route_id: Optional[str] = Query(None, description="Single route ID (for drill-down)"),
     trip_id: Optional[str] = Query(None, description="Single trip ID"),
+    day_type: Optional[str] = Query(None, description="Weekend or Weekday"),
+    day_of_week: Optional[str] = Query(None, description="Day name (Mon, Tue, etc.)"),
+    time_of_day: Optional[str] = Query(None, description="Morning, Afternoon, or Evening"),
+    hour: Optional[int] = Query(None, ge=0, le=23, description="Hour of day (0-23)"),
 ):
     df = run_query(SURVEY_QUERY, {
         "start_date": start_date,
@@ -32,6 +36,16 @@ def get_survey(
     elif route_ids:
         ids = [r.strip() for r in route_ids.split(",")]
         df = df[df["route_id"].isin(ids)]
+
+    # Apply time-based filters
+    if day_type:
+        df = df[df["day_type"] == day_type]
+    if day_of_week:
+        df = df[df["day_of_week"] == day_of_week]
+    if time_of_day:
+        df = df[df["time_of_day"] == time_of_day]
+    if hour is not None:
+        df = df[df["hour"] == hour]
 
     if df.empty:
         return _empty_response()
@@ -80,9 +94,12 @@ def get_survey(
         sub_counts = sub_df["answer_value"].value_counts().to_dict()
         subcategories = [{"name": k, "count": int(v)} for k, v in sub_counts.items()]
         subcategories.sort(key=lambda x: x["count"], reverse=True)
+        parent_count = category_counts.get(parent_name, 0)
+        if parent_count == 0 and subcategories:
+            parent_count = sum(s["count"] for s in subcategories)
         categories.append({
             "category": parent_name,
-            "count": category_counts.get(parent_name, 0),
+            "count": parent_count,
             "subcategories": subcategories,
         })
     # Add categories with no sub-details
@@ -107,6 +124,7 @@ def get_survey(
             # Find the rating for this booking
             booking_ratings = ratings_df[ratings_df["booking_id"] == row["booking_id"]]
             rating = int(booking_ratings["rating_num"].iloc[0]) if len(booking_ratings) > 0 else None
+            trip_date = str(row.get("trip_date", "")) if _pd.notna(row.get("trip_date")) else None
             testimonials.append({
                 "text": text,
                 "route_id": row["route_id"],
@@ -115,6 +133,12 @@ def get_survey(
                 "booking_id": row["booking_id"],
                 "user_id": row.get("user_id", None),
                 "rating": rating,
+                "trip_date": trip_date,
+                "trip_slot": row.get("trip_slot", None),
+                "driver_name": row.get("driver_name", None),
+                "vehicle_no": row.get("vehicle_no", None),
+                "from_stop": row.get("from_stop_name", None),
+                "to_stop": row.get("to_stop_name", None),
             })
 
     return {

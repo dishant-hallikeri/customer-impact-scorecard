@@ -23,6 +23,7 @@ export default function StopView({ data, slot, date, tripId, onClose }) {
             <tr>
               <th>#</th>
               <th>Stop Name</th>
+              <th>Km from Origin</th>
               <th>Scheduled</th>
               <th>Actual</th>
               <th>Delay (min)</th>
@@ -36,6 +37,7 @@ export default function StopView({ data, slot, date, tripId, onClose }) {
               <tr key={i} className={`stop-row stop-${(stop.status || "").toLowerCase().replace(" ", "-")}`}>
                 <td>{stop.stop_seq}</td>
                 <td>{stop.stop_name}</td>
+                <td>{stop.km_from_origin !== null && stop.km_from_origin !== undefined ? stop.km_from_origin : "—"}</td>
                 <td>{stop.scheduled_time || "—"}</td>
                 <td>{stop.actual_time || "—"}</td>
                 <td className={
@@ -52,11 +54,19 @@ export default function StopView({ data, slot, date, tripId, onClose }) {
                 </td>
                 <td>{stop.travel_time_min !== null ? stop.travel_time_min : "—"}</td>
                 <td>
-                  {stop.boarding || stop.deboarding ? (
+                  {stop.boarding || stop.attempted_bookings || stop.validated_bookings || stop.deboarding ? (
                     <>
-                      {stop.boarding ? <span className="cell-good">{stop.boarding}</span> : null}
-                      {stop.boarding && stop.deboarding ? " / " : ""}
-                      {stop.deboarding ? <span className="cell-bad">{stop.deboarding}</span> : null}
+                      {stop.boarding || stop.attempted_bookings || stop.validated_bookings ? (
+                        <>
+                          (<span style={{ color: "#000" }}>{stop.boarding || 0}</span>
+                          {" / "}
+                          <span style={{ color: "#ea580c" }}>{stop.attempted_bookings || 0}</span>
+                          {" / "}
+                          <span style={{ color: "#16a34a" }}>{stop.validated_bookings || 0}</span>)
+                        </>
+                      ) : null}
+                      {(stop.boarding || stop.attempted_bookings || stop.validated_bookings) && stop.deboarding ? " | " : ""}
+                      {stop.deboarding ? <span style={{ color: "#dc2626" }}>{stop.deboarding}</span> : null}
                     </>
                   ) : "—"}
                 </td>

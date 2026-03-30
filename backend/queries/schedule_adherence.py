@@ -46,13 +46,16 @@ riderships AS (
         rt.trip_id,
         rt.route_id,
         rt.from_stop_id,
-        SUM(CASE WHEN rt.status = 'SUCCESS' THEN rt.passenger_count END) AS bookings
+        SUM(CASE WHEN rt.status = 'SUCCESS' THEN rt.passenger_count END) AS bookings,
+        COUNT(DISTINCT CASE WHEN rtp.status = 'valid' THEN rtp.booking_id END) AS validated_bookings,
+        COUNT(DISTINCT rtp.booking_id) AS attempted_bookings
     FROM mticketing.public.reserved_ticket AS rt
     JOIN tms.public.trips ON rt.trip_id = trips.trip_id
+    LEFT JOIN mticketing.public.RESERVED_TICKET_PUNCH rtp ON rtp.booking_id = rt.booking_id
     WHERE DATE(DATEADD(MS, trip_start_time, '1970-01-01') + INTERVAL '330MIN')
         BETWEEN %(start_date)s AND %(end_date)s
-    AND rt.status IN ('SUCCESS')
-    AND trips.trip_status IN ('COMPLETED')
+    AND rt.status = 'SUCCESS'
+    AND trips.trip_status = 'COMPLETED'
     GROUP BY 1,2,3,4
 ),
 
@@ -86,7 +89,9 @@ detail AS (
         CASE WHEN status = 'On Time' THEN 1
              WHEN status IN ('Delayed', 'Before Time') THEN 0
         END AS adherence_without_gps,
-        bookings
+        bookings,
+        validated_bookings,
+        attempted_bookings
     FROM base
     LEFT JOIN riderships ON base.trip_id = riderships.trip_id
                          AND base.pickup_stop_id = riderships.from_stop_id
@@ -160,7 +165,9 @@ SELECT
     ROUND(COUNT(CASE WHEN d.status = 'Delayed' THEN d.adherence END)::decimal / NULLIF(COUNT(d.adherence), 0), 4) AS delayed_perc,
     ROUND(COUNT(CASE WHEN d.status = 'GPS Missing' THEN d.adherence END)::decimal / NULLIF(COUNT(d.adherence), 0), 4) AS gps_missing_perc,
     ROUND(AVG(tt.scheduled_travel_time_min), 1) AS avg_scheduled_travel_time_min,
-    ROUND(AVG(tt.travel_time_min), 1) AS avg_travel_time_min
+    ROUND(AVG(tt.travel_time_min), 1) AS avg_travel_time_min,
+    SUM(d.validated_bookings) AS validated_bookings,
+    SUM(d.attempted_bookings) AS attempted_bookings
 FROM detail d
 LEFT JOIN trip_travel tt ON d.trip_id = tt.trip_id AND d.route_id = tt.route_id
 WHERE d.bookings >= 1

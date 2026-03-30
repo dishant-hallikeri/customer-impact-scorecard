@@ -20,9 +20,15 @@ function TestimonialCard({ t }) {
         <div className="testimonial-slide-front">
           <div className="testimonial-front-header">
             <RatingStars value={t.rating} />
-            <span className="testimonial-slide-hint">{slid ? "" : "click for details \u203A"}</span>
+            <span className="testimonial-front-meta">
+              {t.trip_date || ""}{t.trip_slot ? ` · ${t.trip_slot}` : ""}
+            </span>
           </div>
           <p className="survey-testimonial-text">&ldquo;{t.text}&rdquo;</p>
+          <div className="testimonial-front-footer">
+            <span className="testimonial-route-tag">{t.route_name || t.route_id}</span>
+            <span className="testimonial-slide-hint">details &rsaquo;</span>
+          </div>
         </div>
         <div className="testimonial-slide-back">
           <div className="testimonial-detail-row">
@@ -30,25 +36,57 @@ function TestimonialCard({ t }) {
             <span className="testimonial-detail-value testimonial-mono">{t.user_id || "—"}</span>
           </div>
           <div className="testimonial-detail-row">
-            <span className="testimonial-detail-label">Trip ID</span>
-            <span className="testimonial-detail-value testimonial-mono">{t.trip_id}</span>
+            <span className="testimonial-detail-label">Route</span>
+            <span className="testimonial-detail-value">{t.route_name || t.route_id || "—"}</span>
           </div>
-          <div className="testimonial-detail-row">
-            <span className="testimonial-detail-label">Booking ID</span>
-            <span className="testimonial-detail-value testimonial-mono">{t.booking_id}</span>
-          </div>
+          {t.trip_date && (
+            <div className="testimonial-detail-row">
+              <span className="testimonial-detail-label">Date</span>
+              <span className="testimonial-detail-value">{t.trip_date}</span>
+            </div>
+          )}
+          {t.trip_slot && (
+            <div className="testimonial-detail-row">
+              <span className="testimonial-detail-label">Slot</span>
+              <span className="testimonial-detail-value">{t.trip_slot}</span>
+            </div>
+          )}
+          {t.driver_name && (
+            <div className="testimonial-detail-row">
+              <span className="testimonial-detail-label">Driver</span>
+              <span className="testimonial-detail-value">{t.driver_name}</span>
+            </div>
+          )}
+          {t.vehicle_no && (
+            <div className="testimonial-detail-row">
+              <span className="testimonial-detail-label">Bus</span>
+              <span className="testimonial-detail-value testimonial-mono">{t.vehicle_no}</span>
+            </div>
+          )}
+          {t.from_stop && (
+            <div className="testimonial-detail-row">
+              <span className="testimonial-detail-label">From</span>
+              <span className="testimonial-detail-value">{t.from_stop}</span>
+            </div>
+          )}
+          {t.to_stop && (
+            <div className="testimonial-detail-row">
+              <span className="testimonial-detail-label">To</span>
+              <span className="testimonial-detail-value">{t.to_stop}</span>
+            </div>
+          )}
           <div className="testimonial-detail-row">
             <span className="testimonial-detail-label">Rating</span>
             <span className="testimonial-detail-value"><RatingStars value={t.rating} /></span>
           </div>
-          <div className="testimonial-back-hint">\u2039 click to go back</div>
+          <div className="testimonial-back-hint">&lsaquo; back</div>
         </div>
       </div>
     </div>
   );
 }
 
-export default function SurveySection({ startDate, endDate, routeIds, routeId, tripId }) {
+export default function SurveySection({ startDate, endDate, routeIds, routeId, tripId, dayType, dayOfWeek, timeOfDay, hour }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [expandedCat, setExpandedCat] = useState(null);
@@ -57,11 +95,11 @@ export default function SurveySection({ startDate, endDate, routeIds, routeId, t
   useEffect(() => {
     if (!startDate || !endDate) return;
     setLoading(true);
-    fetchSurvey({ startDate, endDate, routeIds, routeId, tripId })
+    fetchSurvey({ startDate, endDate, routeIds, routeId, tripId, dayType, dayOfWeek, timeOfDay, hour })
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false));
-  }, [startDate, endDate, routeIds?.join(","), routeId, tripId]);
+  }, [startDate, endDate, routeIds?.join(","), routeId, tripId, dayType, dayOfWeek, timeOfDay, hour]);
 
   if (loading) return <div className="loading">Loading survey data...</div>;
   if (!data || data.nps.total_ratings === 0) return null;
