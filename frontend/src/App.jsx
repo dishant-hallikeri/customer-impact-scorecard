@@ -9,8 +9,13 @@ import HomeScreen from "./components/HomeScreen";
 import SurveySection from "./components/SurveySection";
 import LoginPage from "./components/LoginPage";
 import Sidebar from "./components/Sidebar";
-import { fetchScheduleAdherence, fetchTripCancellations, fetchRoutes, fetchSurvey } from "./api/client";
+import BuswiseMetrics from "./components/BuswiseMetrics";
+import OpsPlanSection from "./components/OpsPlanSection";
+import ForecastView from "./components/ForecastView";
+import ScorecardView from "./components/ScorecardView";
+import { fetchScheduleAdherence, fetchTripCancellations, fetchRoutes, fetchSurvey, fetchBuswiseMetrics } from "./api/client";
 import chaloBusLogo from "./assets/Chalo Bus Banner.svg";
+import { ToastProvider } from "./components/shared/Toast";
 import "./App.css";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
@@ -56,7 +61,7 @@ export default function App() {
     return <LoginPage googleClientId={GOOGLE_CLIENT_ID} onLogin={setUser} />;
   }
 
-  return <Dashboard user={user} onLogout={handleLogout} />;
+  return <ToastProvider><Dashboard user={user} onLogout={handleLogout} /></ToastProvider>;
 }
 
 function Dashboard({ user, onLogout }) {
@@ -73,6 +78,11 @@ function Dashboard({ user, onLogout }) {
   const [drillDown, setDrillDown] = useState(null);
   const [appliedFilters, setAppliedFilters] = useState(null);
   const [bookingMetrics, setBookingMetrics] = useState({});
+
+  // Buswise state
+  const [buswiseData, setBuswiseData] = useState(null);
+  const [buswiseLoading, setBuswiseLoading] = useState(false);
+  const [buswiseError, setBuswiseError] = useState(null);
 
   // On first load, if no saved routes, default to Long routes
   useEffect(() => {
@@ -143,6 +153,19 @@ function Dashboard({ user, onLogout }) {
     setError(null);
     setAppliedFilters(null);
     setBookingMetrics({});
+  };
+
+  const handleBuswiseApply = async () => {
+    setBuswiseLoading(true);
+    setBuswiseError(null);
+    try {
+      const result = await fetchBuswiseMetrics(filters);
+      setBuswiseData(result);
+    } catch (err) {
+      setBuswiseError(err.response?.data?.detail || err.message);
+    } finally {
+      setBuswiseLoading(false);
+    }
   };
 
   const handleSectionChange = (s) => {
@@ -248,6 +271,28 @@ function Dashboard({ user, onLogout }) {
                 </>
               )}
             </>
+          )}
+
+          {section === "buswise" && (
+            <>
+              <div className="page-nav">
+                <h2>Buswise Performance</h2>
+              </div>
+              <Filters filters={filters} onChange={setFilters} onApply={handleBuswiseApply} />
+              <BuswiseMetrics data={buswiseData} loading={buswiseLoading} error={buswiseError} />
+            </>
+          )}
+
+          {section === "ops-plan" && <OpsPlanSection />}
+
+          {section === "forecast" && <ScorecardView />}
+
+          {section === "pass-plan" && (
+            <div className="placeholder-section">
+              <div className="placeholder-icon">🎫</div>
+              <h2>Pass Plan</h2>
+              <p>This section is coming soon.</p>
+            </div>
           )}
 
         </main>

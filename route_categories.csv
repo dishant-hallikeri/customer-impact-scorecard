@@ -54,7 +54,7 @@ NjnkONhN,Thane-powai,Brookfield Thane Reserved,Closed,Airport - Gateway of India
 NtTWitop,NtTWitop,NtTWitop, , ,,Long,42.47,36.59,Lollapalooza,Haji Ali / Mahalaxmi,Lodha Splendora,Thane,Haji Ali / Mahalaxmi ↔ Thane,Regular,Intercity Connector,18.9792422271764,72.818302817598,19.28222464565069,72.95421699406248
 ODMDPgUA,Seepz - Andheri,S-121, , ,,Short,3.99,3.08,Seepz Village,MIDC / SEEPZ / Marol,Agarkar Chowk,Andheri,Short Routes,Local,Short Shuttle,19.12957302140372,72.87630502040327,19.119883250691284,72.84884584833695
 OsLSGHQK,Borivali - Vashi,S-148, , ,,Long,48.2,23.56,Borivali Station East,Borivali,Vashi Railway Station,Vashi / CBD Belapur,Borivali ↔ Vashi / CBD Belapur,Regular,Intercity Connector,19.22968804705553,72.85755306879273,19.06426636191997,72.99775547965811
-PJllbhgW,PJllbhgW,PJllbhgW,New Initiatives,CSMT - NCPA,,Short,2.97,1.91,N C P A,Churchgate / Nariman,Chhatrapati Shivaji Maharaj Terminus,CSMT / Fort,Short Routes,Local,Short Shuttle,18.92518143042754,72.82261871135093,18.939037844269997,72.83337979205285
+PJllbhgW,NCPA - CSMT,S-154,New Initiatives,CSMT - NCPA,,Short,2.97,1.91,N C P A,Churchgate / Nariman,Chhatrapati Shivaji Maharaj Terminus,CSMT / Fort,Short Routes,Local,Short Shuttle,18.92518143042754,72.82261871135093,18.939037844269997,72.83337979205285
 PWpIrkXn,BKC-Vashi,S-166, , ,,Long,18.68,15.41,Maker Maxity,Bandra,Vashi Railway Station,Vashi / CBD Belapur,Bandra ↔ Vashi / CBD Belapur,Regular,Regular,19.05444239425753,72.85154010214089,19.06426636191997,72.99775547965811
 PhNteAZD,BKC-Gundavali,S-112,City,Thane - Andheri (Via Saki Naka),,Long,12.09,5.74,MMRDA Open Car Park,BKC,Bisleri Junction,Andheri,Andheri ↔ BKC,Regular,City,19.061963563322365,72.8611339322524,19.11324605125505,72.85518869681324
 QDoBYdmD,QDoBYdmD,QDoBYdmD, , ,,Long,38.17,26.47,Bandra Railway Station East,Bandra,Hari Om Super Market Waghbil,Thane,Bandra ↔ Thane,Regular,Intercity Connector,19.05468120401001,72.84219128864906,19.257386855535746,72.97425021959637
@@ -128,7 +128,7 @@ hrMfUFrY,BKC - Thane(Via Dosti Lodha Amara),S-129, , ,,Long,36.52,26.47,Bandra R
 hvGOGklj,Churchgate-Gateway of India-Churchgate,S-167, , ,,Short,3.77,0.25,Ahilyabai Holkar Chowk,Churchgate / Nariman,Ahilyabai Holkar Chowk,Churchgate / Nariman,Short Routes,Local,Short Shuttle,18.93288503616349,72.82888999999999,18.933206642689463,72.82652670084809
 iOvxWgBk,World Trade Center-Churchgate,S-185,New Initiatives,WTC - Churchgate,,Short,2.99,2.14,World Trade Centre,Colaba,Ahilyabai Holkar Chowk,Churchgate / Nariman,Short Routes,Local,Short Shuttle,18.914918361624043,72.8184719475446,18.931821072844773,72.8281927441763
 iwWTyrkW,Borivali - Chhatrapati Shivaji Maharaj Airport,S-124, , ,,Long,24.48,14.53,Shimpvali Telephone Exchange,Borivali,Domestic Airport Terminal 1A,Mumbai Airport,Borivali ↔ Mumbai Airport,Regular,Regular,19.223472406942125,72.8407330195147,19.093570163255368,72.85582827927531
-jGEiFPKG,Navi Mumbai International Airport - Andheri,S-563,New Long Routes,NMIA - Marol,,Long,49.31,24.45,Navi Mumbai International Airport,Kharghar / Panvel,Marol Depot,MIDC / SEEPZ / Marol,Kharghar / Panvel ↔ MIDC / SEEPZ / Marol,Regular,Intercity Connector,18.98955053288287,73.05448698269242,19.117897843989994,72.86565478873584
+jGEiFPKG,Navi Mumbai International Airport - Andheri,S-560,New Long Routes,NMIA - Marol,,Long,49.31,24.45,Navi Mumbai International Airport,Kharghar / Panvel,Marol Depot,MIDC / SEEPZ / Marol,Kharghar / Panvel ↔ MIDC / SEEPZ / Marol,Regular,Intercity Connector,18.98955053288287,73.05448698269242,19.117897843989994,72.86565478873584
 jJEzSJYD,Chhatrapati Shivaji Maharaj Airport to Kharghar,S-105,Hybrid,Powai - Thane,,Long,45.48,21.74,Terminal 2 Airport Chalo Bus Pick Up P4,Mumbai Airport,Bank of India Sector 35 Kharghar,Kharghar / Panvel,Kharghar / Panvel ↔ Mumbai Airport,Regular,Hybrid,19.099438798235944,72.87373912330439,19.07093374964039,73.07838370893131
 jOhOHZNQ,CSMT - Kharghar,jOhOHZNQ, , ,,Long,44.36,29.44,Chhatrapati Shivaji Maharaj Terminus,CSMT / Fort,Bank of India Sector 35 Kharghar,Kharghar / Panvel,CSMT / Fort ↔ Kharghar / Panvel,Regular,Intercity Connector,18.939076850734732,72.8355047721449,19.07093374964039,73.07838370893131
 jRupqOLn,Mankhurd-JNPT,S-189, , ,,Long,29.32,18.09,Mankhurd Octroi Naka,Vashi / CBD Belapur,CIDCO JNPT,JNPT / Uran,JNPT / Uran ↔ Vashi / CBD Belapur,Regular,Regular,19.058024430121975,72.95554093865775,18.897120208478803,72.98067141558198
@@ -167,7 +167,7 @@ peROWPJH,Andheri - Powai,S-152, , ,,Short,9.21,6.11,Agarkar Chowk,Andheri,Hirana
 pvIRMViK,Mumbai Central - Thane,S-147, , ,,Long,41.07,33.69,Comrade P K Kurne Chowk,Worli / Lower Parel,Lodha Splendora,Thane,Thane ↔ Worli / Lower Parel,Regular,Intercity Connector,19.006272150108025,72.82191437330484,19.28222464565069,72.95421699406248
 qVEsLTED,Thane - Colaba,S-146,New Long Routes,Thane - Colaba,,Long,55.38,43.24,Lodha Splendora,Thane,World Trade Centre,Colaba,Colaba ↔ Thane,Regular,Intercity Connector,19.281966710383692,72.9548735858965,18.91506157607474,72.81854847977475
 qyAEWpOv,Kurla Station-Standard Chartered UP,Corporate,Hybrid,,,Short,2.24,1.26,Kurla Bus Station West,BKC,CA Institute BKC,BKC,Short Routes,Local,Hybrid,19.06742246994851,72.87904160568188,19.06160308462189,72.86870363054882
-rHbjoUJU,Andheri - Navi Mumbai International Airport,S-563, , ,,Long,43.74,24.55,Marol Depot,Andheri,Navi Mumbai International Airport,Kharghar / Panvel,Andheri ↔ Kharghar / Panvel,Regular,Intercity Connector,19.117812945715347,72.86440789682004,18.98955053288287,73.05448698269242
+rHbjoUJU,Andheri - Navi Mumbai International Airport,S-560, , ,,Long,43.74,24.55,Marol Depot,Andheri,Navi Mumbai International Airport,Kharghar / Panvel,Andheri ↔ Kharghar / Panvel,Regular,Intercity Connector,19.117812945715347,72.86440789682004,18.98955053288287,73.05448698269242
 rJcGxyRc,Saki Naka-Andheri,S-178,New Initiatives,Andheri - Saki Naka,,Short,5.97,4.73,Oberoy Garden,MIDC / SEEPZ / Marol,Agarkar Chowk,Andheri,Short Routes,Local,Short Shuttle,19.114822297772537,72.89355142853019,19.119883250691284,72.84884584833695
 rJtdYbVq,BKC - Thane(Via Hiranandani),S-129, , ,,Long,36.45,26.47,Bandra Railway Station East,Bandra,Hari Om Super Market Waghbil,Thane,Bandra ↔ Thane,Regular,Intercity Connector,19.05468120401001,72.84219128864906,19.257386855535746,72.97425021959637
 rjWmFiMt,Colaba-Nerul,S-184, , ,,Long,45.5,24.69,World Trade Centre,Colaba,Palm Beach Residency,Nerul / Seawoods,Colaba ↔ Nerul / Seawoods,Regular,Intercity Connector,18.914918361624043,72.8184719475446,19.043885738325866,73.00962959201335
@@ -202,3 +202,13 @@ zLFohHtl,BKC - Gundavali,S-112 G,Short,BKC - Gundavali,,Long,13.64,5.74,MMRDA Op
 zNcvLTnp,Andheri - Thane (Express),S-111,New Initiatives,Andheri - Airport,,Long,31.91,21.45,Hindustan Unilever Ltd,Andheri,Lodha Splendora,Thane,Andheri ↔ Thane,Express,Regular,19.112666443563796,72.85673470359843,19.28222464565069,72.95421699406248
 zUdNTZUP,Vashi - Goregaon,S-149, , ,,Long,44.96,24.79,Vashi Railway Station,Vashi / CBD Belapur,Prabodhankar Thakre Nagar Bus Station,Kandivali,Kandivali ↔ Vashi / CBD Belapur,Regular,Intercity Connector,19.06426636191997,72.99775547965811,19.21981915538168,72.82867780766344
 znuVMFlH,Thane-JB Nagar (Mid-Day),S-106,City,Thane - Andheri (Via Saki Naka),,Long,31.2,20.99,Lodha Splendora,Thane,JB Nagar,MIDC / SEEPZ / Marol,MIDC / SEEPZ / Marol ↔ Thane,Mid-Day,City,19.281966710383692,72.9548735858965,19.111553893332573,72.86886555981302
+QEhsUxcO,Navi Mumbai International Airport - Bandra,S-563 Express,,,,,,,,,,,,,,,,,
+QdzdEWSx,Bandra - Navi Mumbai International Airport,S-563 Express,,,,,,,,,,,,,,,,,
+rRVJGCgQ,Colaba - Ulwe,S-561 Express,,,,,,,,,,,,,,,,,
+tOYQOtzB,Ulwe - Colaba,S-561 Express,,,,,,,,,,,,,,,,,
+gdCJBXdu,Colaba - Sion,S-194,,,,,,,,,,,,,,,,,
+ixRJqjRP,Sion - Colaba,S-194,,,,,,,,,,,,,,,,,
+mEKjkmZW,Thane-BKC (Via Vasant Vihar),S-131,,,,,,,,,,,,,,,,,
+hKAFSiVA,BKC-Thane (Via Vasant Vihar),S-131,,,,,,,,,,,,,,,,,
+AXRGwkvE,Navi Mumbai Airport - Dadar,S-569,,,,,,,,,,,,,,,,,
+GwtRZIkN,Navi Mumbai Airport - Thane,S-572,,,,,,,,,,,,,,,,,

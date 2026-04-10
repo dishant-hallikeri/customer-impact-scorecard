@@ -1,10 +1,35 @@
 services:
+  ops-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ops_planning
+      POSTGRES_USER: ops_user
+      POSTGRES_PASSWORD: ${OPS_DB_PASSWORD:-ops_secret}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ops_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ops_user -d ops_planning"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
   backend:
     build: ./backend
     env_file:
       - .env
     environment:
       - CORS_ORIGINS=*
+      - OPS_DB_HOST=ops-db
+      - OPS_DB_PORT=5432
+      - OPS_DB_NAME=ops_planning
+      - OPS_DB_USER=ops_user
+      - OPS_DB_PASSWORD=${OPS_DB_PASSWORD:-ops_secret}
+    depends_on:
+      ops-db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8001/api/health"]
       interval: 30s
@@ -45,3 +70,6 @@ services:
   #     timeout: 3s
   #     retries: 3
   #   restart: unless-stopped
+
+volumes:
+  ops_pgdata:

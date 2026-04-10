@@ -1,3 +1,4 @@
+
 # Customer Impact Scorecard — DevOps Architecture
 
 ## Service Topology
